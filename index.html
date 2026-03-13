@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="ReceiptTrack"/>
+  <title>ReceiptTrack</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, 'DM Sans', 'Segoe UI', sans-serif; background: #f8fafc; color: #1e293b; min-height: 100vh; }
+    button { font-family: inherit; }
+    input, select { font-family: inherit; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadein { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+
+    #app { min-height: 100vh; }
+
+    /* Header */
+    header { background:#fff; border-bottom:1px solid #e2e8f0; position:sticky; top:0; z-index:100; }
+    .h-inner { max-width:600px; margin:0 auto; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
+    .logo { background:none; border:none; cursor:pointer; font-size:17px; font-weight:700; color:#1e293b; }
+    nav { display:flex; gap:4px; }
+    .nav-btn { background:none; border:none; cursor:pointer; padding:6px 11px; border-radius:8px; font-size:14px; color:#64748b; font-weight:500; }
+    .nav-btn.active { background:#f1f5f9; color:#0f172a; }
+
+    /* Main */
+    main { max-width:600px; margin:0 auto; padding:20px 16px 100px; }
+
+    /* Cards */
+    .card { background:#fff; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; box-shadow:0 1px 3px rgba(0,0,0,0.07); margin-bottom:10px; }
+
+    /* Typography */
+    .hero-title { font-size:28px; font-weight:800; line-height:1.2; letter-spacing:-0.5px; }
+    .hero-sub { color:#64748b; margin-top:6px; font-size:15px; }
+    .section-title { font-weight:700; font-size:20px; margin-bottom:4px; }
+    .section-heading { font-weight:700; font-size:15px; margin-bottom:8px; }
+
+    /* Buttons */
+    .btn-primary { background:#0f172a; color:#fff; border:none; border-radius:11px; padding:13px 18px; font-size:15px; font-weight:600; cursor:pointer; width:100%; }
+    .btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
+    .btn-secondary { background:#f1f5f9; color:#0f172a; border:none; border-radius:11px; padding:13px 18px; font-size:15px; font-weight:600; cursor:pointer; width:100%; }
+    .btn-ghost { background:none; color:#64748b; border:1px solid #e2e8f0; border-radius:11px; padding:11px 18px; font-size:15px; cursor:pointer; width:100%; }
+    .btn-danger { background:#fee2e2; color:#dc2626; border:none; border-radius:8px; padding:8px 13px; font-size:13px; cursor:pointer; font-weight:500; }
+    .btn-small { background:#0f172a; color:#fff; border:none; border-radius:8px; padding:8px 13px; font-size:13px; cursor:pointer; font-weight:500; white-space:nowrap; }
+    .btn-link { background:none; border:none; color:#2563eb; cursor:pointer; font-size:13px; padding:0; text-align:left; font-family:inherit; }
+    .btn-delete { background:none; border:none; color:#ef4444; cursor:pointer; font-size:14px; margin-left:auto; }
+
+    /* Form elements */
+    label.field-label { font-size:13px; font-weight:500; color:#374151; display:block; margin-bottom:4px; }
+    input[type=text], input[type=date], select, input:not([type=checkbox]):not([type=file]) {
+      border:1px solid #e2e8f0; border-radius:8px; padding:9px 11px; font-size:14px; outline:none; background:#fff; width:100%;
+    }
+    input:focus, select:focus { border-color:#94a3b8; }
+
+    /* Spinner */
+    .spinner { width:38px; height:38px; border:3px solid #e2e8f0; border-top:3px solid #0f172a; border-radius:50%; animation:spin 0.8s linear infinite; }
+    .centered { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:300px; gap:16px; }
+
+    /* Toast */
+    .toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); color:#fff; padding:10px 18px; border-radius:10px; font-weight:600; z-index:9999; font-size:14px; white-space:nowrap; pointer-events:none; animation:fadein 0.2s ease; }
+
+    /* Progress bar */
+    .progress-bar { height:4px; background:#e2e8f0; border-radius:4px; overflow:hidden; }
+    .progress-fill { height:100%; background:#0f172a; transition:width 0.3s; }
+
+    /* Badges */
+    .badge-mem { background:#dbeafe; color:#1d4ed8; font-size:11px; padding:2px 6px; border-radius:4px; }
+    .badge-green { background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:11px 14px; display:flex; align-items:center; gap:10px; }
+
+    /* Row layouts */
+    .row { display:flex; gap:10px; }
+    .col { flex:1; }
+    .flex-between { display:flex; justify-content:space-between; align-items:center; }
+    .flex-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+
+    /* Item rows */
+    .item-row { background:#fff; border-radius:12px; padding:10px 12px; box-shadow:0 1px 2px rgba(0,0,0,0.05); margin-bottom:8px; }
+    .item-main { display:flex; gap:8px; margin-bottom:6px; }
+    .item-main input { flex:2; }
+    .item-main select { flex:1; }
+
+    /* Recent chips */
+    .receipt-chip { background:#fff; border-radius:12px; padding:11px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 2px rgba(0,0,0,0.05); margin-bottom:6px; }
+    .chip-store { font-weight:600; }
+    .chip-date { font-size:13px; color:#64748b; margin-top:2px; }
+    .chip-id { font-size:11px; color:#94a3b8; font-family:monospace; }
+
+    /* Error screen */
+    .error-box { background:#fff; border-radius:12px; padding:16px; border:1px solid #fca5a5; font-size:13px; font-family:monospace; word-break:break-all; white-space:pre-wrap; color:#7f1d1d; max-height:300px; overflow-y:auto; }
+
+    /* Splurge checkbox row */
+    .splurge-row { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:15px; margin:2px 0; }
+    .splurge-inline { display:flex; align-items:center; gap:4px; font-size:13px; cursor:pointer; color:#64748b; }
+    .splurge-inline input, .splurge-row input { width:16px; height:16px; cursor:pointer; }
+
+    /* Cat chip */
+    .cat-chip-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:14px; }
+    .add-cat-row { display:flex; gap:8px; align-items:center; }
+
+    /* History items */
+    .hist-item { display:flex; justify-content:space-between; font-size:13px; padding:3px 0; border-top:1px solid #f1f5f9; }
+
+    /* Total row */
+    .total-row { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(0,0,0,0.05); margin-bottom:8px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+const SA_EMAIL = "grocery-tracker@grocery-tracker-490116.iam.gserviceaccount.com";
+const SA_KEY_PEM = `-----BEGIN PRIVATE KEY-----
+MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQC3ylBVwCzW7mIo
+rwCrWtNu19ePTFBKXpBnrWWtXIEgzDkXgnVj0hPSFz1A5Velg4qrOq3CoRQ13C7P
+XGSZadeSw6vcNuanp929WdLgSQx8xrO8u5ZBY2mFZjqAfzPFNdRa9N0ipXGHHRd6
+yGfYJgX6Emd630Lusu9fXZ56pnTg58+ed3bpgF9CcGYTj0AyDMdIhiSErbP2913C
+G2o+vj1kMcB3t6WFeFy0zYyF+m8JzE1ff2IHm8Gr3FzbLizNzW8oXl9TXVuT0TbM
+wXhQsbnf6VeUD4LQtijFijBHO4ujj95RuZOjpIh/C02CDpuBpqf24z7pgXGXD0Rj
+5WlQGCm5AgMBAAECggEARC7JGNbfi6kKP1+VFvzt/WwTqzS7gKuOVPguBV+RBBLf
+h0o9tJeGBOXcMowitOOU+SsetVq+vbB+qSz0oTlz4R24T00Kyt3q1ElTgyN2f3/T
+xEuvVXjE99lSEMOf+CSdMFUxCJ5p/J8dS863P6fzha94NkxHb3hwd2eq2IOSTrDv
+YEJTtFOzOJMTWHFT+nbgjPi2Uu5bX0rithbHn3H74xoBklQRgKs9PROj9gKVpMJY
+TCjNfdHIySo5kidAyh4ZIS67geQRINVtjYIs1l8SyKppillaVW5i+TFjeAToviYn
+qSY81uQT9pFEuK6tPotBI0m3RLBJTIU3b7BtWn+hVQKBgQDuFAg7hcS/B8ytjMwl
+3dKz6udLQddRWNldW9YaAZlVV6iSNWlfvJdwrKAHxpgFlgaOKS7tR0bwEYpAl7F4
+6duJavGInnGGO9Xp2c1LQhzDNT0/5CTNlByawuS9BWUyNjBFVBTTCy+Qjr8RQQlX
+ilfajfKZCLe12EnduhK3V572VwKBgQDFoBtl0OLqZ8lHosYL8AVFVDxwM/kueDAR
+45X7Vp5pXpeZS/xrUxbq3tHe505TWPcAqvUTVndkCPPVWuKbN1wNO4ldr7azvCxM
+0sdsMhkrGwdhOgVXCyAYLkwR9jN2fNTi0cIhGy37L3iv7g4/b6R49XdaxJsL4CTJ
+bfx29FM2bwKBgGaisi3e7EOifCVxZm0IpRY1NYMnHkkOcZ6iwbkyaUT2ZlCpwASq
+y+qiMNdJUS5PUAInVPir2rQSC7Tu8G58+szSEtBf5fcFgqGu6KcCGF47bG1H0Gnj
+6TT6whuO4OJ1o/evWM7mqpm6QDqS/BEGLfulaCl7LZ+yX5274uexWXE/AoGAMy2/
+aqKp4SJ3kcGpoDXMZ6Pk8vnCsjIV4MwbbzeDVq5UfDKdb/3YlYKWvy8Pra4AaX/c
+b+GYkaNv4fTjcmbnw9WDQWvb2LgGkO6VDoP62JrrUlaAQ4ZyDVEQCibENQ8m4oaH
+y6MKSV6F1qnDrtHuuhR3kF4R+QVXAYMmOngThKkCgYA2mEaKgjyb725aKl4XVem7
+vNHjpEIREbcW7BgvYJVdUaMnl97aZty0eWqXA+D5lZuTbAlTBWe/kc9iCF7AMeOR
+pGeuSzASfUaUfxFx0d7U7A803A5MgfKCi+jefP0EClgsDKUyGseNiGLTD30MfG5T
+vDGMgmcGE2FdxMlIipWpnQ==
+-----END PRIVATE KEY-----`;
+
+const SHEET_NAME = "Grocery Tracker";
+const TAB_NAME = "Receipts";
+const STORAGE_KEY = "grocery_tracker_v5";
+
+const CATEGORIES = [
+  "Meat","Seafood","Dairy & Eggs","Fresh Produce","Frozen Foods",
+  "Bread & Bakery","Pantry/Dry Goods","Beverages","Soda Pop","Snacks",
+  "Candy & Cookies","Ice Cream","Deli & Prepared Foods","Pet",
+  "Hygiene & Personal Care","Cleaning Supplies","Medical/OTC","Household Misc"
+];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+let state = loadState();
+let appState = {
+  view: "home",
+  parsing: false,
+  reviewItems: [],
+  meta: { store:"", date:"" },
+  pendingQueue: [],
+  curPendingIdx: 0,
+  exporting: false,
+  exportMsg: "",
+  lastError: null,
+  tokenCache: { token:null, exp:0 },
+};
+
+function loadState() {
+  try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch {}
+  return { itemMemory:{}, customCategories:[], receipts:[], sheetId:null };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function allCats() { return [...CATEGORIES, ...state.customCategories]; }
+function normKey(n) { return n.toLowerCase().replace(/[^a-z0-9]/g," ").replace(/\s+/g," ").trim(); }
+function genId() { return "R"+Date.now().toString(36).toUpperCase(); }
+
+// ─── JWT Auth ─────────────────────────────────────────────────────────────────
+
+function b64url(str) { return btoa(str).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function b64urlU8(u8) { let s=""; for(let i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return b64url(s); }
+
+async function getServiceAccountToken() {
+  if (appState.tokenCache.token && Date.now() < appState.tokenCache.exp) return appState.tokenCache.token;
+  const now = Math.floor(Date.now()/1000);
+  const header = b64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
+  const claim  = b64url(JSON.stringify({
+    iss:SA_EMAIL,
+    scope:"https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive",
+    aud:"https://oauth2.googleapis.com/token",
+    exp:now+3600, iat:now
+  }));
+  const sigInput = `${header}.${claim}`;
+  const pemBody = SA_KEY_PEM.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\n/g,"");
+  const der = Uint8Array.from(atob(pemBody), c=>c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8",der.buffer,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(sigInput));
+  const jwt = `${sigInput}.${b64urlU8(new Uint8Array(sig))}`;
+  const res = await fetch("https://oauth2.googleapis.com/token",{
+    method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:`grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${jwt}`
+  });
+  const data = await res.json();
+  if (!data.access_token) throw new Error(data.error_description||"Auth failed");
+  appState.tokenCache = { token:data.access_token, exp:Date.now()+3500000 };
+  return data.access_token;
+}
+
+// ─── Google Sheets ────────────────────────────────────────────────────────────
+
+async function getOrCreateSheet(token) {
+  if (state.sheetId) return state.sheetId;
+  const q = encodeURIComponent(`name='${SHEET_NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
+  const data = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}`,{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json());
+  if (data.files?.length>0) { state.sheetId=data.files[0].id; saveState(); return state.sheetId; }
+  const created = await fetch("https://sheets.googleapis.com/v4/spreadsheets",{
+    method:"POST", headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+    body:JSON.stringify({properties:{title:SHEET_NAME},sheets:[{properties:{title:TAB_NAME}}]})
+  }).then(r=>r.json());
+  const sid = created.spreadsheetId;
+  await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${TAB_NAME}!A1:I1?valueInputOption=RAW`,{
+    method:"PUT", headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+    body:JSON.stringify({values:[["Date","Store","Item Name","Quantity","Unit Price","Total Price","Category","Splurge","Receipt ID"]]})
+  });
+  state.sheetId = sid; saveState(); return sid;
+}
+
+async function appendRows(token, sheetId, rows) {
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${TAB_NAME}!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,{
+    method:"POST", headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+    body:JSON.stringify({values:rows})
+  });
+  if (!res.ok) { const e=await res.json(); throw new Error(e.error?.message||res.status); }
+}
+
+// ─── Image Compression ────────────────────────────────────────────────────────
+
+async function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const attempts = [{maxDim:1600,q:0.82},{maxDim:1200,q:0.72},{maxDim:900,q:0.6},{maxDim:700,q:0.5}];
+      for (const {maxDim,q} of attempts) {
+        let {width:w,height:h} = img;
+        if (w>maxDim||h>maxDim) {
+          if (w>h){h=Math.round(h*maxDim/w);w=maxDim;}
+          else{w=Math.round(w*maxDim/h);h=maxDim;}
+        }
+        const c=document.createElement("canvas"); c.width=w; c.height=h;
+        c.getContext("2d").drawImage(img,0,0,w,h);
+        const b64=c.toDataURL("image/jpeg",q).split(",")[1];
+        if (b64.length<5000000){resolve(b64);return;}
+      }
+      // Last resort
+      const c=document.createElement("canvas"); c.width=600; c.height=Math.round(img.height*600/img.width);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL("image/jpeg",0.45).split(",")[1]);
+    };
+    img.onerror=reject;
+    img.src=url;
+  });
+}
+
+// ─── Claude Parser ────────────────────────────────────────────────────────────
+
+async function parseReceiptWithClaude(b64, mimeType) {
+  const prompt = `You are a grocery receipt parser. Analyze this receipt image and extract all purchased line items.
+
+Return ONLY valid JSON, no markdown fences, no explanation:
+{
+  "store": "store name or Unknown",
+  "date": "YYYY-MM-DD or null",
+  "items": [
+    {
+      "raw_name": "exact text from receipt",
+      "clean_name": "readable product name",
+      "quantity": number or null,
+      "unit_price": number or null,
+      "total_price": number or null,
+      "suggested_category": "category from list below",
+      "likely_splurge": true or false
+    }
+  ]
+}
+
+Categories: Meat, Seafood, Dairy & Eggs, Fresh Produce, Frozen Foods, Bread & Bakery, Pantry/Dry Goods, Beverages, Soda Pop, Snacks, Candy & Cookies, Ice Cream, Deli & Prepared Foods, Pet, Hygiene & Personal Care, Cleaning Supplies, Medical/OTC, Household Misc
+
+Rules:
+- clean_name: human-readable (e.g. "Whole Milk 1 Gallon" not "WHL MLK 1G"). Append "?" if uncertain.
+- suggested_category: best guess from the list
+- likely_splurge: true for premium/luxury items (ribeye, lobster, aged cheese, premium spirits, etc.)
+- Skip tax, subtotals, totals, payment info — purchased items only
+- Use null for quantity/unit_price/total_price if not shown`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-20250514", max_tokens:4000,
+      messages:[{role:"user",content:[
+        {type:"image",source:{type:"base64",media_type:mimeType,data:b64}},
+        {type:"text",text:prompt}
+      ]}]
+    })
+  });
+
+  const rawText = await res.text().catch(()=>"(unreadable)");
+  if (!res.ok) throw new Error("API HTTP "+res.status+": "+rawText.slice(0,300));
+
+  let data;
+  try { data = JSON.parse(rawText); } catch(e) { throw new Error("Non-JSON response ("+res.status+"): "+rawText.slice(0,300)); }
+  if (data.error) throw new Error("API error: "+(data.error.message||JSON.stringify(data.error)));
+  if (!data.content?.length) throw new Error("Empty response: "+rawText.slice(0,200));
+
+  const text = data.content.map(b=>b.text||"").join("");
+  const jsonMatch = text.replace(/```json|```/g,"").match(/\{[\s\S]*\}/);
+  if (!jsonMatch) throw new Error("No JSON in response: "+text.slice(0,300));
+  try { return JSON.parse(jsonMatch[0]); }
+  catch(e) { throw new Error("JSON parse failed: "+e.message+" | "+jsonMatch[0].slice(0,200)); }
+}
+
+// ─── Render Engine ────────────────────────────────────────────────────────────
+
+let toastTimer = null;
+function showToast(msg, type="ok") {
+  const existing = document.querySelector(".toast");
+  if (existing) existing.remove();
+  if (toastTimer) clearTimeout(toastTimer);
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.style.background = type==="err" ? "#ef4444" : "#16a34a";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  toastTimer = setTimeout(()=>t.remove(), 3500);
+}
+
+function render() {
+  document.getElementById("app").innerHTML = `
+    ${renderToast()}
+    ${renderHeader()}
+    <main>${renderView()}</main>
+  `;
+  attachEvents();
+}
+
+function renderHeader() {
+  const v = appState.view;
+  return `<header>
+    <div class="h-inner">
+      <button class="logo" data-action="nav-home">🛒 ReceiptTrack</button>
+      <nav>
+        <button class="nav-btn ${v==='home'?'active':''}" data-action="nav-home">Scan</button>
+        <button class="nav-btn ${v==='history'?'active':''}" data-action="nav-history">History</button>
+        <button class="nav-btn ${v==='settings'?'active':''}" data-action="nav-settings">⚙</button>
+      </nav>
+    </div>
+  </header>`;
+}
+
+function renderToast() { return ""; }
+
+function renderView() {
+  switch(appState.view) {
+    case "home":     return renderHome();
+    case "parsing":  return renderParsing();
+    case "categorize": return renderCategorize();
+    case "review":   return renderReview();
+    case "history":  return renderHistory();
+    case "settings": return renderSettings();
+    case "error":    return renderError();
+    default:         return renderHome();
+  }
+}
+
+function renderHome() {
+  const recent = state.receipts.slice(0,3).map(r=>`
+    <div class="receipt-chip">
+      <div><div class="chip-store">${esc(r.store)}</div><div class="chip-date">${esc(r.date)} · ${r.items.length} items</div></div>
+      <div class="chip-id">${esc(r.receiptId)}</div>
+    </div>`).join("");
+  return `
+    <div style="margin-bottom:20px">
+      <h1 class="hero-title">Track Your<br>Grocery Spend</h1>
+      <p class="hero-sub">Photo → AI parsing → Google Sheets.</p>
+    </div>
+    <div class="card">
+      <button class="btn-primary" data-action="take-photo">📷 Take Photo</button>
+      <button class="btn-secondary" data-action="upload-photo">📁 Upload Image</button>
+    </div>
+    <div class="badge-green" style="margin-bottom:10px">
+      <span style="font-size:20px">✓</span>
+      <div>
+        <div style="font-weight:600;color:#166534;font-size:14px">Google Sheets connected</div>
+        <div style="font-size:12px;color:#15803d">Exports go to "${SHEET_NAME}"</div>
+      </div>
+    </div>
+    <input type="file" id="cam-input" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="file-input" accept="image/*" style="display:none">
+    ${state.receipts.length>0 ? `<h3 style="font-weight:700;font-size:16px;margin:12px 0 8px">Recent</h3>${recent}` : ""}
+  `;
+}
+
+function renderParsing() {
+  return `<div class="centered">
+    <div class="spinner"></div>
+    <p style="font-size:18px;font-weight:600">Reading receipt…</p>
+    <p style="font-size:14px;color:#94a3b8">Usually 5–15 seconds</p>
+  </div>`;
+}
+
+function renderCategorize() {
+  const q = appState.pendingQueue;
+  const idx = appState.curPendingIdx;
+  const item = q[idx];
+  if (!item) return "";
+  const cats = allCats();
+  const pct = ((idx+1)/q.length*100).toFixed(0);
+  const catOptions = cats.map(c=>`<option value="${esc(c)}" ${c===item.category?"selected":""}>${esc(c)}</option>`).join("");
+  return `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <p style="font-size:13px;color:#64748b;margin:0">${idx+1} of ${q.length} new items</p>
+      <div class="card">
+        <div style="font-size:12px;color:#94a3b8">Receipt: <em>${esc(item.raw_name)}</em></div>
+        <label class="field-label">Item Name</label>
+        <input type="text" id="cat-name" value="${esc(item.clean_name)}">
+        <label class="field-label">Category</label>
+        <select id="cat-select">${catOptions}</select>
+        <div id="add-cat-area">
+          <button class="btn-link" data-action="show-add-cat">+ New category</button>
+        </div>
+        <label class="splurge-row">
+          <input type="checkbox" id="cat-splurge" ${item.splurge?"checked":""}>
+          <span>Mark as Splurge 💸</span>
+        </label>
+        <button class="btn-primary" data-action="confirm-item">Confirm & Remember →</button>
+        <button class="btn-ghost" data-action="skip-item">Skip</button>
+      </div>
+    </div>`;
+}
+
+function renderReview() {
+  const items = appState.reviewItems;
+  const cats = allCats();
+  const total = items.reduce((s,i)=>s+(Number(i.total_price)||0),0);
+  const catOptions = cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  const rows = items.map((item,idx)=>`
+    <div class="item-row">
+      <div class="item-main">
+        <input type="text" class="item-name" data-idx="${idx}" value="${esc(item.clean_name)}">
+        <select class="item-cat" data-idx="${idx}">${cats.map(c=>`<option value="${esc(c)}" ${c===item.category?"selected":""}>${esc(c)}</option>`).join("")}</select>
+      </div>
+      <div class="flex-wrap">
+        <span style="font-weight:600;font-size:14px;min-width:48px">$${Number(item.total_price||0).toFixed(2)}</span>
+        <label class="splurge-inline"><input type="checkbox" class="item-splurge" data-idx="${idx}" ${item.splurge?"checked":""}> Splurge</label>
+        ${item.fromMemory?`<span class="badge-mem">remembered</span>`:""}
+        <button class="btn-delete" data-action="remove-item" data-idx="${idx}">✕</button>
+      </div>
+    </div>`).join("");
+  return `
+    <h2 class="section-title">Review Receipt</h2>
+    <div class="row" style="margin-bottom:10px">
+      <div class="col"><label class="field-label">Store</label><input type="text" id="meta-store" value="${esc(appState.meta.store)}" placeholder="Store"></div>
+      <div class="col"><label class="field-label">Date</label><input type="date" id="meta-date" value="${esc(appState.meta.date)}"></div>
+    </div>
+    ${rows}
+    <div class="total-row">
+      <span style="font-weight:600">Total</span>
+      <span style="font-weight:700;font-size:18px">$${total.toFixed(2)}</span>
+      <span style="color:#94a3b8;font-size:13px">${items.length} items</span>
+    </div>
+    ${appState.exportMsg?`<p style="color:#64748b;font-size:14px;text-align:center;margin-bottom:8px">${esc(appState.exportMsg)}</p>`:""}
+    <button class="btn-primary" data-action="export" ${appState.exporting?"disabled":""}>
+      ${appState.exporting?"Exporting…":"📤 Export to Google Sheets"}
+    </button>`;
+}
+
+function renderHistory() {
+  const memCount = Object.keys(state.itemMemory).length;
+  if (!state.receipts.length) return `<div class="centered"><p style="color:#94a3b8">No receipts yet.</p></div>`;
+  const cards = state.receipts.map(r=>`
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:6px">
+        <div><div style="font-weight:600">${esc(r.store)}</div><div style="font-size:13px;color:#64748b">${esc(r.date)} · ${r.items.length} items</div></div>
+        <div class="chip-id">${esc(r.receiptId)}</div>
+      </div>
+      ${r.items.slice(0,4).map(i=>`<div class="hist-item"><span>${esc(i.clean_name)}</span><span style="color:#64748b">${esc(i.category)}</span></div>`).join("")}
+      ${r.items.length>4?`<div style="font-size:12px;color:#9ca3af">+${r.items.length-4} more</div>`:""}
+    </div>`).join("");
+  return `
+    <h2 class="section-title">History</h2>
+    <p style="color:#64748b;font-size:13px;margin-bottom:12px">${memCount} items remembered</p>
+    ${cards}`;
+}
+
+function renderSettings() {
+  const cats = state.customCategories;
+  const memCount = Object.keys(state.itemMemory).length;
+  const catRows = cats.map(c=>`
+    <div class="cat-chip-row">
+      <span>${esc(c)}</span>
+      <button class="btn-delete" data-action="del-cat" data-cat="${esc(c)}">✕</button>
+    </div>`).join("");
+  return `
+    <h2 class="section-title">Settings</h2>
+    <div class="card badge-green" style="display:block">
+      <div style="font-weight:600;color:#166534">✓ Google Sheets</div>
+      <div style="font-size:13px;color:#15803d">Connected via service account — no login required.</div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px">Sheet: <strong>${SHEET_NAME}</strong></div>
+    </div>
+    <div class="card">
+      <h3 class="section-heading">Custom Categories</h3>
+      ${cats.length===0?`<p style="color:#9ca3af;font-size:13px">None yet.</p>`:""}
+      ${catRows}
+      <div class="add-cat-row" style="margin-top:8px">
+        <input type="text" id="new-cat-input" placeholder="New category" style="flex:1">
+        <button class="btn-small" data-action="add-cat">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="section-heading">Data</h3>
+      <p style="font-size:13px;color:#64748b;margin-bottom:8px">${memCount} items in memory</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-danger" data-action="clear-mem">Clear Memory</button>
+        <button class="btn-danger" style="background:#fca5a5;color:#7f1d1d" data-action="clear-all">Clear All Data</button>
+      </div>
+    </div>`;
+}
+
+function renderError() {
+  return `
+    <div style="display:flex;flex-direction:column;gap:16px;padding:20px 0">
+      <h2 style="font-weight:700;font-size:20px;color:#dc2626">Parse Failed</h2>
+      <div class="error-box">${esc(appState.lastError||"(no details)")}</div>
+      <button class="btn-primary" data-action="nav-home">← Try Again</button>
+    </div>`;
+}
+
+function esc(s) {
+  if (s==null) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ─── Event Handling ───────────────────────────────────────────────────────────
+
+function attachEvents() {
+  // Delegated click handler
+  document.getElementById("app").addEventListener("click", handleClick);
+
+  // File inputs
+  const camInput = document.getElementById("cam-input");
+  const fileInput = document.getElementById("file-input");
+  if (camInput) camInput.addEventListener("change", e=>handleFile(e.target.files[0]));
+  if (fileInput) fileInput.addEventListener("change", e=>handleFile(e.target.files[0]));
+
+  // Review live updates
+  document.querySelectorAll(".item-name").forEach(el=>{
+    el.addEventListener("input", e=>{
+      const idx = +e.target.dataset.idx;
+      appState.reviewItems[idx].clean_name = e.target.value;
+    });
+  });
+  document.querySelectorAll(".item-cat").forEach(el=>{
+    el.addEventListener("change", e=>{
+      const idx = +e.target.dataset.idx;
+      appState.reviewItems[idx].category = e.target.value;
+      updateMemory(idx);
+    });
+  });
+  document.querySelectorAll(".item-splurge").forEach(el=>{
+    el.addEventListener("change", e=>{
+      const idx = +e.target.dataset.idx;
+      appState.reviewItems[idx].splurge = e.target.checked;
+      updateMemory(idx);
+    });
+  });
+  const metaStore = document.getElementById("meta-store");
+  const metaDate = document.getElementById("meta-date");
+  if (metaStore) metaStore.addEventListener("input", e=>appState.meta.store=e.target.value);
+  if (metaDate) metaDate.addEventListener("input", e=>appState.meta.date=e.target.value);
+
+  // New cat enter key
+  const newCatInput = document.getElementById("new-cat-input");
+  if (newCatInput) newCatInput.addEventListener("keydown", e=>{ if(e.key==="Enter") addCustomCat(); });
+}
+
+function updateMemory(idx) {
+  const item = appState.reviewItems[idx];
+  const key = normKey(item.clean_name.replace(/\?$/,"").trim());
+  state.itemMemory[key] = { category:item.category, splurge:item.splurge };
+  saveState();
+}
+
+function handleClick(e) {
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const action = btn.dataset.action;
+  switch(action) {
+    case "nav-home":     setView("home"); break;
+    case "nav-history":  setView("history"); break;
+    case "nav-settings": setView("settings"); break;
+    case "take-photo":   document.getElementById("cam-input")?.click(); break;
+    case "upload-photo": document.getElementById("file-input")?.click(); break;
+    case "confirm-item": confirmItem(); break;
+    case "skip-item":    advanceQueue(); break;
+    case "show-add-cat": showAddCatInline(); break;
+    case "export":       doExport(); break;
+    case "remove-item":  removeItem(+btn.dataset.idx); break;
+    case "add-cat":      addCustomCat(); break;
+    case "del-cat":      deleteCustomCat(btn.dataset.cat); break;
+    case "clear-mem":    clearMemory(); break;
+    case "clear-all":    clearAll(); break;
+  }
+}
+
+function setView(v) { appState.view=v; render(); }
+
+// ─── Actions ──────────────────────────────────────────────────────────────────
+
+async function handleFile(file) {
+  if (!file) return;
+  appState.view="parsing"; render();
+  try {
+    const b64 = await compressImage(file);
+    const result = await parseReceiptWithClaude(b64, "image/jpeg");
+    const cats = allCats();
+    const enriched = result.items.map(item=>{
+      const key = normKey(item.clean_name.replace(/\?$/,"").trim());
+      const mem = state.itemMemory[key];
+      return {
+        ...item, key,
+        category: mem?.category||(cats.includes(item.suggested_category)?item.suggested_category:cats[0]),
+        splurge: mem!==undefined?mem.splurge:(item.likely_splurge||false),
+        fromMemory: !!mem,
+      };
+    });
+    appState.reviewItems = enriched;
+    appState.meta = { store:result.store||"", date:result.date||new Date().toISOString().slice(0,10) };
+    const fresh = enriched.filter(i=>!i.fromMemory);
+    if (fresh.length>0) {
+      appState.pendingQueue = fresh;
+      appState.curPendingIdx = 0;
+      setView("categorize");
+    } else {
+      setView("review");
+    }
+  } catch(e) {
+    appState.lastError = e.message;
+    setView("error");
+  }
+}
+
+function confirmItem() {
+  const name = document.getElementById("cat-name")?.value || appState.pendingQueue[appState.curPendingIdx].clean_name;
+  const category = document.getElementById("cat-select")?.value || allCats()[0];
+  const splurge = document.getElementById("cat-splurge")?.checked || false;
+  const item = appState.pendingQueue[appState.curPendingIdx];
+  const key = normKey(name.replace(/\?$/,"").trim());
+  state.itemMemory[key] = {category, splurge};
+  saveState();
+  appState.reviewItems = appState.reviewItems.map(i=>i.key===item.key?{...i,category,splurge,clean_name:name}:i);
+  advanceQueue();
+}
+
+function advanceQueue() {
+  appState.curPendingIdx++;
+  if (appState.curPendingIdx < appState.pendingQueue.length) setView("categorize");
+  else setView("review");
+}
+
+function removeItem(idx) {
+  appState.reviewItems.splice(idx, 1);
+  render();
+}
+
+async function doExport() {
+  appState.exporting=true; appState.exportMsg="Authenticating…"; render();
+  try {
+    const token = await getServiceAccountToken();
+    appState.exportMsg="Finding spreadsheet…"; render();
+    const sid = await getOrCreateSheet(token);
+    appState.exportMsg="Writing rows…"; render();
+    const rid = genId();
+    const rows = appState.reviewItems.map(item=>[
+      appState.meta.date, appState.meta.store,
+      item.clean_name.replace(/\?$/,"").trim(),
+      item.quantity??"", item.unit_price??"", item.total_price??"",
+      item.category||"Uncategorized",
+      item.splurge?"TRUE":"FALSE", rid
+    ]);
+    await appendRows(token, sid, rows);
+    state.receipts = [{
+      receiptId:rid, date:appState.meta.date, store:appState.meta.store,
+      items:appState.reviewItems, exportedAt:new Date().toISOString()
+    }, ...state.receipts].slice(0,50);
+    saveState();
+    appState.reviewItems=[];
+    appState.exporting=false; appState.exportMsg="";
+    showToast(`✓ ${rows.length} items exported!`);
+    setView("home");
+  } catch(e) {
+    appState.exporting=false; appState.exportMsg="";
+    appState.lastError=e.message; setView("error");
+  }
+}
+
+function showAddCatInline() {
+  const area = document.getElementById("add-cat-area");
+  if (!area) return;
+  area.innerHTML = `
+    <div class="add-cat-row">
+      <input type="text" id="inline-cat-input" placeholder="Category name" style="flex:1">
+      <button class="btn-small" data-action="confirm-add-cat">Add</button>
+      <button class="btn-small" style="background:#6b7280" data-action="cancel-add-cat">✕</button>
+    </div>`;
+  area.querySelector("[data-action='confirm-add-cat']").addEventListener("click", ()=>{
+    const val = document.getElementById("inline-cat-input")?.value.trim();
+    if (val && !allCats().includes(val)) { state.customCategories.push(val); saveState(); }
+    if (val) document.getElementById("cat-select").innerHTML = allCats().map(c=>`<option value="${esc(c)}" ${c===val?"selected":""}>${esc(c)}</option>`).join("");
+    area.innerHTML = `<button class="btn-link" data-action="show-add-cat">+ New category</button>`;
+    attachEvents();
+  });
+  area.querySelector("[data-action='cancel-add-cat']").addEventListener("click", ()=>{
+    area.innerHTML = `<button class="btn-link" data-action="show-add-cat">+ New category</button>`;
+    attachEvents();
+  });
+}
+
+function addCustomCat() {
+  const input = document.getElementById("new-cat-input");
+  const val = input?.value.trim();
+  if (val && !allCats().includes(val)) {
+    state.customCategories.push(val);
+    saveState();
+    showToast(`"${val}" added`);
+    render();
+  }
+}
+
+function deleteCustomCat(cat) {
+  state.customCategories = state.customCategories.filter(c=>c!==cat);
+  saveState(); render();
+}
+
+function clearMemory() {
+  state.itemMemory = {}; saveState();
+  showToast("Memory cleared"); render();
+}
+
+function clearAll() {
+  if (!confirm("Clear ALL local data? This cannot be undone.")) return;
+  state = { itemMemory:{}, customCategories:[], receipts:[], sheetId:null };
+  saveState(); showToast("All data cleared"); render();
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
