@@ -244,38 +244,12 @@ async function appendRows(token, sheetId, rows) {
 // ─── Image Compression ────────────────────────────────────────────────────────
 
 async function compressImage(file) {
-  // Read file as data URL first (better iOS Safari compatibility than createObjectURL)
-  const dataUrl = await new Promise((res, rej) => {
+  // Skip compression entirely — just read the raw file
+  return new Promise((res, rej) => {
     const reader = new FileReader();
-    reader.onload = e => res(e.target.result);
-    reader.onerror = rej;
+    reader.onload = e => res(e.target.result.split(",")[1]);
+    reader.onerror = e => rej(new Error("FileReader failed: " + e));
     reader.readAsDataURL(file);
-  });
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const attempts = [{maxDim:1600,q:0.82},{maxDim:1200,q:0.72},{maxDim:900,q:0.6},{maxDim:700,q:0.5}];
-      for (const {maxDim,q} of attempts) {
-        let {width:w,height:h} = img;
-        if (w>maxDim||h>maxDim) {
-          if (w>h){h=Math.round(h*maxDim/w);w=maxDim;}
-          else{w=Math.round(w*maxDim/h);h=maxDim;}
-        }
-        const c=document.createElement("canvas"); c.width=w; c.height=h;
-        c.getContext("2d").drawImage(img,0,0,w,h);
-        const b64=c.toDataURL("image/jpeg",q).split(",")[1];
-        if (b64.length<5000000){resolve(b64);return;}
-      }
-      // Last resort
-      const c=document.createElement("canvas"); c.width=600; c.height=Math.round(img.height*600/img.width);
-      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      resolve(c.toDataURL("image/jpeg",0.45).split(",")[1]);
-    };
-    img.onerror = () => {
-      // Canvas totally failed — just send raw base64, strip data URL prefix
-      resolve(dataUrl.split(",")[1]);
-    };
-    img.src = dataUrl;
   });
 }
 
