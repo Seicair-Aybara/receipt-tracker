@@ -244,11 +244,16 @@ async function appendRows(token, sheetId, rows) {
 // ─── Image Compression ────────────────────────────────────────────────────────
 
 async function compressImage(file) {
+  // Read file as data URL first (better iOS Safari compatibility than createObjectURL)
+  const dataUrl = await new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = e => res(e.target.result);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const url = URL.createObjectURL(file);
     img.onload = () => {
-      URL.revokeObjectURL(url);
       const attempts = [{maxDim:1600,q:0.82},{maxDim:1200,q:0.72},{maxDim:900,q:0.6},{maxDim:700,q:0.5}];
       for (const {maxDim,q} of attempts) {
         let {width:w,height:h} = img;
@@ -266,8 +271,11 @@ async function compressImage(file) {
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
       resolve(c.toDataURL("image/jpeg",0.45).split(",")[1]);
     };
-    img.onerror=reject;
-    img.src=url;
+    img.onerror = () => {
+      // Canvas totally failed — just send raw base64, strip data URL prefix
+      resolve(dataUrl.split(",")[1]);
+    };
+    img.src = dataUrl;
   });
 }
 
