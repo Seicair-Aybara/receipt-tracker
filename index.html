@@ -610,13 +610,7 @@ function setView(v) { appState.view=v; render(); }
 // ─── Actions ──────────────────────────────────────────────────────────────────
 
 async function handleFile(file) {
-  if (!file) {
-    appState.lastError = "No file received from picker";
-    appState.view="error"; render(); return;
-  }
-  appState.lastError = "Got file: name="+file.name+" size="+file.size+" type="+file.type;
-  appState.view="error"; render();
-  return; // debug stop
+  if (!file) return;
   appState.view="parsing"; render();
   try {
     const b64 = await compressImage(file);
